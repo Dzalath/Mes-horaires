@@ -115,8 +115,13 @@ function mig(){if(S&&S.v!==2){S.week=defS().week;S.v=2;put('settings')}}
 
 /* ---------- storage ---------- */
 const LK='mes-heures-v1';
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S=o.S;M=o.M||{}}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({S,M}))}catch(e){}}
+let lastSave=null,storeOK=null;
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S=o.S;M=o.M||{};lastSave=o.T||lastSave}}catch(e){storeOK=false}}
+function saveLocal(){try{lastSave=new Date().toLocaleString('fr-FR');localStorage.setItem(LK,JSON.stringify({S,M,T:lastSave}));storeOK=localStorage.getItem(LK)!==null}catch(e){storeOK=false;toast("Échec de l'enregistrement sur ce téléphone")}}
+function diag(){const ua=navigator.userAgent;const br=/; wv\)/.test(ua)?'navigateur intégré d\'une autre appli (WebView)':/Firefox|FxiOS/.test(ua)?'Firefox':/SamsungBrowser/.test(ua)?'Samsung Internet':/EdgA?\//.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':'autre navigateur';
+  if(storeOK===null){try{localStorage.setItem('__t','1');storeOK=localStorage.getItem('__t')==='1';localStorage.removeItem('__t')}catch(e){storeOK=false}}
+  const days=Object.values(M).reduce((n,m)=>n+Object.keys(m.days||{}).length,0);
+  return storeOK?`<p class="note">Diagnostic : ${esc(br)} · stockage OK · ${days} jour(s) enregistré(s)${lastSave?' · dernier enregistrement '+esc(lastSave):''}</p>`:`<p class="note pos"><b>Enregistrement impossible dans ce navigateur (${esc(br)}).</b> Ouvre l'application directement dans Firefox, hors navigation privée.</p>`}
 const qs={};const tm={};
 function put(){saveLocal()}
 const rec=k=>M[k.slice(0,7)]?.days?.[k];
@@ -155,6 +160,7 @@ function vJour(){
   const pd=pending();
   if(pd.length){h+=`<h2>À confirmer <span class="tag red">${pd.length}</span></h2>`+pd.map(x=>{const q=planned(x);return `<div class="row"><div class="clk" data-a="edit" data-k="${x}"><b>${esc(longD(x))}</b><div class="lbl t">Prévu ${esc(tx(q))}</div></div><button class="sm" data-a="ok" data-k="${x}">Confirmer</button></div>`}).join('');if(pd.length>1)h+=`<div class="btns"><button class="ghost" data-a="okall">Tout confirmer tel que prévu</button></div>`}
   h+=`<h2>Cette semaine</h2><div class="stats">${stat(fmtH(ws.tot),'travaillées')}${stat(fmtH(ws.sup),'heures supp.')}${stat(fmtX(ws.dif),'écart au planning')}</div>`;
+  h+=diag();
   return h;
 }
 function dayRow(k){const r=rec(k),p=planned(k),d=parse(k);let m,x='';
